@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quizz Tool</title>
+<style>
+:root{--bg:#0f1419;--panel:#171e26;--panel2:#1e2731;--border:#2b3642;--text:#e2e8ef;--muted:#8a99a8;--accent:#4c9aff;--ok:#36b37e;--bad:#ff5c5c;--warn:#ffab00}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;align-items:center;gap:16px;padding:10px 20px;border-bottom:1px solid var(--border);background:var(--panel);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0}
+header nav{display:flex;gap:6px;margin-left:auto}
+header nav button.on{border-color:var(--accent)}
+main{max-width:1000px;margin:0 auto;padding:20px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:16px}
+.card h3{margin:14px 0 6px;font-size:14px;color:var(--muted);font-weight:600}
+button,.btn{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 13px;font:inherit;font-size:14px;cursor:pointer;display:inline-block}
+button:hover:not(:disabled),.btn:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.danger{color:var(--bad)}
+button.sm{padding:3px 9px;font-size:12px}
+button:disabled{opacity:.4;cursor:not-allowed}
+input[type=number],input[type=text],select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font:inherit;font-size:14px}
+input[type=number]{width:75px}
+textarea{width:100%;min-height:160px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+input[type=checkbox]{accent-color:var(--accent)}
+.muted{color:var(--muted)}.small{font-size:13px}.warn{color:var(--warn)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.field{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.field>span:first-child{min-width:95px;color:var(--muted);font-size:13px}
+.pool{display:flex;gap:10px;padding:10px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;align-items:flex-start;background:var(--panel2)}
+.pool input{margin-top:5px}
+.chip{display:inline-block;padding:0 8px;border-radius:10px;background:var(--panel2);border:1px solid var(--border);font-size:12px;color:var(--muted);margin-left:4px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:flex;gap:5px;align-items:center;padding:2px 9px;border:1px solid var(--border);border-radius:12px;font-size:13px;cursor:pointer;background:var(--panel2)}
+.okc{color:var(--ok);border-color:var(--ok)}.badc{color:var(--bad);border-color:var(--bad)}.flagc{color:var(--warn);border-color:var(--warn)}
+.banner{border-color:var(--accent)}
+.qbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.qbar .title{font-weight:600}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:17px;padding:2px 10px;border:1px solid var(--border);border-radius:6px}
+.timer.low{color:var(--bad);border-color:var(--bad)}
+.qnav{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px}
+.qnav button{width:36px;height:30px;padding:0;font-size:12px;position:relative}
+.qnav .ans{background:#22364d}
+.qnav .cur{outline:2px solid var(--accent);outline-offset:1px}
+.qnav .flag::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.qnav .ok{background:rgba(54,179,126,.35)}.qnav .bad{background:rgba(255,92,92,.35)}
+.qtext{font-size:17px;white-space:pre-wrap;margin:10px 0 16px;overflow-wrap:anywhere}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;cursor:pointer;background:var(--panel2);user-select:none}
+.opt:hover{border-color:var(--accent)}
+.opt.sel{border-color:var(--accent);background:#1d3350}
+.opt.right{border-color:var(--ok);background:rgba(54,179,126,.14)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,92,92,.14)}
+.opt.locked{cursor:default}
+.key{color:var(--muted);font-size:12px;min-width:12px;margin-top:2px}
+.box{width:16px;height:16px;border:2px solid var(--muted);flex:none;margin-top:3px;border-radius:50%}
+.box.multi{border-radius:3px}
+.sel .box{background:var(--accent);border-color:var(--accent)}
+ol.order{list-style:none;padding:0;margin:0}
+ol.order li{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;background:var(--panel2)}
+ol.order li .t{flex:1}
+ol.order li .n{color:var(--muted);font-size:12px;min-width:16px}
+ol.order li[draggable=true]{cursor:grab}
+ol.order li.right{border-color:var(--ok)}ol.order li.wrong{border-color:var(--bad)}
+.pair{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;background:var(--panel2);flex-wrap:wrap}
+.pair>span:first-child{flex:1;min-width:160px}
+.pair select{min-width:220px;max-width:100%}
+.pair.right{border-color:var(--ok)}.pair.wrong{border-color:var(--bad)}
+.corr{color:var(--ok);font-size:13px}
+.fb{margin-top:14px;padding:12px;border-radius:6px;border-left:4px solid}
+.fb.ok{border-color:var(--ok);background:rgba(54,179,126,.1)}
+.fb.bad{border-color:var(--bad);background:rgba(255,92,92,.1)}
+.expl{margin-top:8px;color:#cdd6df;white-space:pre-wrap;border-left:3px solid var(--accent);padding-left:10px}
+.qfoot{display:flex;gap:8px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.qfoot .sp{flex:1}
+button.flagon{color:var(--warn);border-color:var(--warn)}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:10}
+.modal{max-width:560px;width:92%;max-height:85vh;overflow:auto}
+.jump{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 12px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;font-size:14px}
+th{color:var(--muted);font-weight:600;font-size:13px}
+.bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%}
+.score{font-size:42px;font-weight:700;line-height:1}
+.rev.ok{border-left:4px solid var(--ok)}.rev.bad{border-left:4px solid var(--bad)}
+.ropts{margin:0 0 8px;padding-left:0;list-style:none}
+.ropts li{padding:2px 0}
+.ropts li.c{color:var(--ok)}.ropts li.x{color:var(--bad)}
+pre.code{background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:6px;overflow:auto;font-size:13px;white-space:pre-wrap;margin:6px 0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:8px 16px;border-radius:6px;z-index:20}
+.drop{outline:3px dashed var(--accent);outline-offset:-8px}
+kbd{border:1px solid var(--border);border-radius:3px;padding:0 4px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Quizz Tool</h1>
+  <nav>
+    <button data-a="nav" data-v="home">Home</button>
+    <button data-a="nav" data-v="format">Format &amp; prompts</button>
+  </nav>
+</header>
+<main id="app"></main>
+<script>
+"use strict";
+/* ---------- storage ---------- */
+const LS={pools:"qz.pools",stats:"qz.stats",hist:"qz.history",sess:"qz.session",prefs:"qz.prefs"};
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast("Storage error: "+e.message)}};
+let pools=load(LS.pools,[]);           // {id,name,text,added}
+let stats=load(LS.stats,{});           // qid -> {box,due,seen,wrong,last}
+let hist=load(LS.hist,[]);
+let sess=load(LS.sess,null);
+let prefs=Object.assign({sel:{},tagOff:{},diffOff:{},count:20,order:"random",feedback:"end",timer:false,minutes:30,shuffleOpts:true},load(LS.prefs,{}));
+const savePrefs=()=>save(LS.prefs,prefs);
+const saveSess=()=>sess?save(LS.sess,sess):localStorage.removeItem(LS.sess);
+let _parsed=null;
+const savePools=()=>{save(LS.pools,pools);_parsed=null};
+let ui={paste:false,confirm:false,filter:"wrong",showExpl:{},drag:null};
+let view=sess?(sess.finished?"results":"quiz"):"home";
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=n=>[...Array(n).keys()];
+const DAY=864e5, INT=[0,1,3,7,14,30];
+const DIFF=["Unrated","Easy","Medium","Hard"];
+const pct=(c,t)=>t?Math.round(c/t*100):0;
+const fmt=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=t/3600|0,m=(t%3600)/60|0,s=t%60;return (h?h+":":"")+String(m).padStart(h?2:1,"0")+":"+String(s).padStart(2,"0")};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
+function toast(m){const d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+async function copyText(t){try{await navigator.clipboard.writeText(t)}catch{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove()}toast("Copied to clipboard")}
+function download(name,text,type="text/markdown"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+/* ---------- parser ---------- */
+const MARK="+-=>~!";
+function parsePool(text,name){
+  const meta={title:"",exam:""},qs=[],errors=[];let cur=null;
+  const close=()=>{
+    if(!cur)return;const q=cur;cur=null;
+    const err=m=>errors.push(`line ${q.line}: ${m} - "${q.text.slice(0,50)}"`);
+    const kinds=[q.opts.length&&"choice",q.tf!==null&&"tf",q.order.length&&"order",q.pairs.length&&"match"].filter(Boolean);
+    if(!kinds.length)return err("no answer lines");
+    if(kinds.length>1)return err("mixes answer types ("+kinds.join(", ")+")");
+    const k=kinds[0];
+    if(k==="choice"){const n=q.opts.filter(o=>o.ok).length;if(q.opts.length<2)return err("needs 2+ options");if(!n)return err("no correct option (+)");q.type=n>1?"multi":"single"}
+    else if(k==="tf")q.type="tf";
+    else if(k==="order"){if(q.order.length<2)return err("ordering needs 2+ items");q.type="order"}
+    else{if(q.pairs.length<2)return err("matching needs 2+ pairs");if(q.pairs.some(p=>!p[0]||!p[1]))return err('pair missing "|"');q.type="match"}
+    q.expl=q.expl.join("\n");delete q.started;
+    q.id=hash(q.type+"|"+q.text+"|"+JSON.stringify([q.opts,q.order,q.pairs,q.tf]));
+    qs.push(q);
+  };
+  text.replace(/\r/g,"").split("\n").forEach((raw,i)=>{
+    const l=raw.trim();
+    if(!l||l.startsWith("```"))return;
+    if(l[0]==="#"){const m=l.match(/^#(title|exam)\s+(.+)$/i);if(m&&!qs.length&&!cur)meta[m[1].toLowerCase()]=m[2].trim();return}
+    const c=l[0],rest=l.slice(1).trim();
+    if(MARK.includes(c)){
+      if(!cur){errors.push(`line ${i+1}: answer line without a question`);return}
+      cur.started=true;
+      if(c==="+"||c==="-")cur.opts.push({t:rest,ok:c==="+"});
+      else if(c==="=")cur.tf=/^(t|true|v|y)/i.test(rest);
+      else if(c===">")cur.order.push(rest);
+      else if(c==="~"){const j=rest.indexOf("|");cur.pairs.push(j<0?[rest,""]:[rest.slice(0,j).trim(),rest.slice(j+1).trim()])}
+      else cur.expl.push(rest);
+      return;
+    }
+    if(cur&&!cur.started){cur.text+="\n"+raw.trimEnd();return}
+    close();
+    let tag="",diff=0,t=l;const m=t.match(/^\[([^\]|]*)(?:\|\s*(\d))?\s*\]\s*/);
+    if(m){tag=m[1].trim();diff=Math.min(3,+m[2]||0);t=t.slice(m[0].length)}
+    cur={line:i+1,text:t,tag,diff,opts:[],tf:null,order:[],pairs:[],expl:[],started:false};
+  });
+  close();
+  meta.title=meta.title||name.replace(/\.[^.]+$/,"");
+  return {meta,qs,errors};
+}
+function parsedPools(){if(!_parsed)_parsed=pools.map(p=>({...p,...parsePool(p.text,p.name)}));return _parsed}
+function addPool(name,text){
+  const ex=pools.find(p=>p.name===name);
+  if(ex){ex.text=text;ex.added=Date.now();prefs.sel[ex.id]=true}
+  else{const id="p"+uid();pools.push({id,name,text,added:Date.now()});prefs.sel[id]=true}
+  savePools();savePrefs();
+}
+async function importFiles(files){
+  const list=[...files];if(!list.length)return;
+  for(const f of list)addPool(f.name,await f.text());
+  toast(`Imported ${list.length} file(s)`);view="home";render();
+}
+
+/* ---------- question helpers ---------- */
+const tagOf=q=>q.tag||"(untagged)";
+function selectedQs(){const seen=new Set(),out=[];parsedPools().filter(p=>prefs.sel[p.id]).forEach(p=>p.qs.forEach(q=>{if(seen.has(q.id))return;seen.add(q.id);out.push({...q,pool:p.meta.title,exam:p.meta.exam})}));return out}
+const candidates=()=>selectedQs().filter(q=>!prefs.tagOff[tagOf(q)]&&!prefs.diffOff[q.diff]);
+const isDue=q=>{const s=stats[q.id];return s&&s.due<=Date.now()};
+function typeLabel(q){return {single:"Single choice",multi:`Choose ${q.opts.filter(o=>o.ok).length}`,tf:"True / False",order:"Put in order",match:"Match"}[q.type]}
+const metaChips=q=>(q.tag?`<span class="chip">${esc(q.tag)}</span>`:"")+(q.diff?`<span class="chip">${DIFF[q.diff]}</span>`:"");
+function grade(q,a){
+  if(a==null)return false;
+  switch(q.type){
+    case "single":return !!q.opts[a]?.ok;
+    case "multi":{const c=q.opts.map((o,i)=>o.ok?i:-1).filter(i=>i>=0);return a.length===c.length&&c.every(i=>a.includes(i))}
+    case "tf":return a===q.tf;
+    case "order":return a.every((v,i)=>v===i);
+    case "match":return q.pairs.every((p,i)=>a[i]===p[1]);
+  }
+  return false;
+}
+function ansText(q,a){
+  if(a==null||(Array.isArray(a)&&!a.length)||(q.type==="match"&&!Object.keys(a).length))return "(no answer)";
+  switch(q.type){
+    case "single":return q.opts[a].t;
+    case "multi":return a.map(i=>q.opts[i].t).join("; ");
+    case "tf":return a?"True":"False";
+    case "order":return a.map(i=>q.order[i]).join(" > ");
+    case "match":return q.pairs.map((p,i)=>p[0]+" = "+(a[i]||"?")).join("; ");
+  }
+}
+function correctText(q){
+  switch(q.type){
+    case "single":case "multi":return q.opts.filter(o=>o.ok).map(o=>o.t).join("; ");
+    case "tf":return q.tf?"True":"False";
+    case "order":return q.order.join(" > ");
+    case "match":return q.pairs.map(p=>p[0]+" = "+p[1]).join("; ");
+  }
+}
+
+/* ---------- session ---------- */
+function makeView(q){
+  if(q.type==="single"||q.type==="multi")return {opts:prefs.shuffleOpts?shuffle(range(q.opts.length)):range(q.opts.length)};
+  if(q.type==="order"){let o;do{o=shuffle(range(q.order.length))}while(o.every((v,i)=>v===i));return {order:o}}
+  if(q.type==="match")return {left:shuffle(range(q.pairs.length)),rights:shuffle([...new Set(q.pairs.map(p=>p[1]))])};
+  return {};
+}
+function startSession(qs,order=prefs.order){
+  if(!qs.length)return;
+  const now=Date.now();
+  if(order==="random")qs=shuffle(qs);
+  else if(order==="sr"){
+    qs=shuffle(qs).map(q=>{const s=stats[q.id];let p,k;if(!s){p=1;k=0}else if(s.due<=now){p=0;k=s.box*1e13+s.due}else{p=2;k=s.due}return {q,p,k}})
+      .sort((a,b)=>a.p-b.p||a.k-b.k).map(x=>x.q);
+  }
+  qs=qs.slice(0,Math.max(1,Math.min(prefs.count||qs.length,qs.length)));
+  if(order==="sr")qs=shuffle(qs);
+  const uniq=a=>[...new Set(a.filter(Boolean))].join(", ");
+  sess={started:now,title:uniq(qs.map(q=>q.pool)),exam:uniq(qs.map(q=>q.exam)),
+    settings:{feedback:prefs.feedback,timer:prefs.timer,minutes:prefs.minutes},
+    items:qs.map(q=>({q,v:makeView(q)})),ans:{},chk:{},flag:{},cur:0,
+    endAt:prefs.timer?now+prefs.minutes*60000:null,finished:false};
+  ui.showExpl={};ui.confirm=false;saveSess();view="quiz";render();window.scrollTo(0,0);
+}
+const curItem=()=>sess.items[sess.cur];
+function answered(i){const a=sess.ans[i];if(a==null)return false;if(Array.isArray(a))return a.length>0;if(typeof a==="object")return Object.keys(a).length>0;return true}
+function moveOrder(from,to){
+  const it=curItem();if(sess.chk[sess.cur])return;
+  const a=[...(sess.ans[sess.cur]||it.v.order)];if(to<0||to>=a.length||from===to)return;
+  const [x]=a.splice(from,1);a.splice(to,0,x);sess.ans[sess.cur]=a;saveSess();render();
+}
+function tagBreakdown(s,key=q=>tagOf(q)){const t={};s.items.forEach((it,i)=>{const k=key(it.q);t[k]=t[k]||[0,0];t[k][1]++;if(s.res[i])t[k][0]++});return t}
+function submit(timedOut=false){
+  if(!sess||sess.finished)return;
+  const s=sess,now=Date.now();
+  s.res=s.items.map((it,i)=>grade(it.q,s.ans[i]));
+  s.finished=true;s.endedAt=now;s.timedOut=timedOut;
+  s.items.forEach((it,i)=>{
+    const st=stats[it.q.id]||{box:0,seen:0,wrong:0};st.seen++;st.last=now;
+    if(!s.res[i]){st.wrong++;st.box=1;st.due=now}
+    else if(s.flag[i]){st.box=Math.max(1,st.box);st.due=now+DAY}
+    else{st.box=Math.min(5,st.box+1);st.due=now+INT[st.box]*DAY}
+    stats[it.q.id]=st;
+  });
+  save(LS.stats,stats);
+  const c=s.res.filter(Boolean).length;
+  hist.unshift({date:now,title:s.title,exam:s.exam,correct:c,total:s.items.length,secs:Math.round((now-s.started)/1000),tags:tagBreakdown(s)});
+  hist=hist.slice(0,300);save(LS.hist,hist);
+  ui.confirm=false;ui.filter=s.res.some(r=>!r)?"wrong":"all";view="results";saveSess();render();window.scrollTo(0,0);
+  if(timedOut)toast("Time is up - answers submitted");
+}
+function exportText(s){
+  const n=s.items.length,c=s.res.filter(Boolean).length;
+  const weak=Object.entries(tagBreakdown(s)).filter(([,v])=>v[0]<v[1]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]);
+  const idx=range(n).filter(i=>!s.res[i]||s.flag[i]);
+  let out=`# Quiz review: ${s.title}${s.exam?` (${s.exam})`:""}\nScore: ${c}/${n} (${pct(c,n)}%), ${new Date(s.endedAt).toISOString().slice(0,10)}\n`;
+  if(weak.length)out+=`Weak tags: ${weak.map(([t,[a,b]])=>`${t} ${a}/${b}`).join(", ")}\n`;
+  out+=`\n## Missed or flagged (${idx.length})\n`;
+  idx.forEach((i,k)=>{
+    const q=s.items[i].q,st=[s.res[i]?"CORRECT":"WRONG",s.flag[i]?"FLAGGED":""].filter(Boolean).join(", ");
+    const meta=q.tag||q.diff?`[${q.tag}${q.diff?"|"+q.diff:""}] `:"";
+    out+=`\n${k+1}. (${st}) ${meta}${q.text.replace(/\n+/g," / ")}\n`;
+    if(q.type==="single"||q.type==="multi")out+=`Options: ${q.opts.map(o=>o.t).join("; ")}\n`;
+    out+=`Mine: ${ansText(q,s.ans[i])}\nCorrect: ${correctText(q)}\n`;
+  });
+  return out;
+}
+
+/* ---------- prompts ---------- */
+const GEN_PROMPT=`Create <N> practice questions for <EXAM> about <TOPIC or "the material below">. Output ONLY the pool inside one code block, no other text.
+
+FORMAT
+#title <short pool name>
+#exam <exam code>
+Blank line between questions. Each question:
+[<objective>|<difficulty 1-3>]<question text>
+then answer lines of ONE type:
++correct option / -wrong option   (choice; 2+ "+" lines = multiple select)
+=T or =F                          (true/false)
+>item                             (ordering; list in the correct order)
+~left|right                       (matching; one pair per line)
+!<explanation, max 25 words>      (optional, last line)
+
+RULES
+- Objective = exam objective number, e.g. 2.3. Difficulty 1 easy, 2 medium, 3 hard.
+- Mix: about 60% single choice, 15% multiple select, 10% true/false, 10% ordering, 5% matching.
+- Choice questions have 4 options with plausible distractors; no "all of the above".
+- Only answer lines may start with + - = > ~ !
+
+EXAMPLE
+[2.3|2]Which protocol encrypts remote shell sessions?
+-Telnet
++SSH
+-rlogin
+-FTP
+!SSH encrypts the whole session; the others send cleartext.`;
+const FOLLOW_PROMPT=`Below are my results from a practice quiz. Generate <N> NEW questions (not rewordings of these) that target the concepts I missed and my weak tags, in the same pool format. Include an explanation (!) on every question.
+
+<paste export here>`;
+const COPY={gen:()=>GEN_PROMPT,follow:()=>FOLLOW_PROMPT,export:()=>exportText(sess)};
+
+/* ---------- views ---------- */
+function renderHome(){
+  const P=parsedPools(),sel=selectedQs(),cand=candidates(),now=Date.now();
+  const tags={},diffs={};sel.forEach(q=>{tags[tagOf(q)]=(tags[tagOf(q)]||0)+1;diffs[q.diff]=(diffs[q.diff]||0)+1});
+  const tagKeys=Object.keys(tags).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  const due=cand.filter(isDue).length,fresh=cand.filter(q=>!stats[q.id]).length;
+  let h="";
+  if(sess&&!sess.finished){const a=range(sess.items.length).filter(answered).length;
+    h+=`<div class="card banner row"><div style="flex:1"><b>Session in progress:</b> ${esc(sess.title)} <span class="muted">(${a}/${sess.items.length} answered${sess.endAt?", "+fmt(sess.endAt-now)+" left":""})</span></div><button class="primary" data-a="resume">Resume</button><button class="danger" data-a="discard">Discard</button></div>`}
+  else if(sess&&sess.finished)h+=`<div class="card banner row"><div style="flex:1"><b>Last results:</b> ${esc(sess.title)} <span class="muted">${sess.res.filter(Boolean).length}/${sess.items.length}</span></div><button data-a="resume">View results</button><button data-a="done">Dismiss</button></div>`;
+  h+=`<div class="grid2"><section class="card"><h2>Question pools</h2>
+  <div class="row" style="margin-bottom:12px"><label class="btn">Import files<input type="file" multiple hidden data-c="import" accept=".txt,.md,.qz,text/plain"></label><button data-a="paste">${ui.paste?"Cancel paste":"Paste text"}</button><span class="muted small">or drop files on the page</span></div>`;
+  if(ui.paste)h+=`<div style="margin-bottom:12px"><input type="text" id="pasteName" placeholder="Pool name" style="width:100%;margin-bottom:6px"><textarea id="pasteText" placeholder="Paste the LLM output here"></textarea><div class="row" style="margin-top:6px"><button class="primary" data-a="pasteSave">Add pool</button></div></div>`;
+  if(!P.length)h+=`<p class="muted">No pools yet. Import a .txt file in the pool format (see <b>Format &amp; prompts</b>), or try <code>samples/security-plus-sample.txt</code>.</p>`;
+  P.forEach(p=>{
+    const types={};p.qs.forEach(q=>types[q.type]=(types[q.type]||0)+1);
+    const d=p.qs.filter(isDue).length;
+    h+=`<div class="pool"><input type="checkbox" data-c="sel" data-v="${p.id}" ${prefs.sel[p.id]?"checked":""}>
+    <div style="flex:1;min-width:0"><div><b>${esc(p.meta.title)}</b>${p.meta.exam?`<span class="chip">${esc(p.meta.exam)}</span>`:""}</div>
+    <div class="small muted">${p.qs.length} questions${d?`, ${d} due`:""} &middot; ${Object.entries(types).map(([k,v])=>`${v} ${k}`).join(", ")} &middot; ${esc(p.name)}</div>
+    ${p.errors.length?`<details class="small warn"><summary>${p.errors.length} question(s) skipped</summary>${p.errors.map(e=>`<div>${esc(e)}</div>`).join("")}</details>`:""}</div>
+    <button class="sm" data-a="delPool" data-v="${p.id}">Delete</button></div>`});
+  h+=`</section><section class="card"><h2>New session</h2>`;
+  if(!sel.length)h+=`<p class="muted">Select one or more pools. Several pools are merged, duplicates removed.</p>`;
+  else{
+    h+=`<div class="field"><span>Tags</span><button class="sm" data-a="tagsAll">All</button><button class="sm" data-a="tagsNone">None</button></div>
+    <div class="chips" style="margin-bottom:12px">${tagKeys.map(t=>`<label><input type="checkbox" data-c="tag" data-v="${esc(t)}" ${prefs.tagOff[t]?"":"checked"}>${esc(t)} <span class="muted">${tags[t]}</span></label>`).join("")}</div>
+    <div class="field"><span>Difficulty</span><div class="chips">${Object.keys(diffs).sort().map(d=>`<label><input type="checkbox" data-c="diff" data-v="${d}" ${prefs.diffOff[d]?"":"checked"}>${DIFF[d]} <span class="muted">${diffs[d]}</span></label>`).join("")}</div></div>`;
+  }
+  h+=`<div class="field"><span>Questions</span><input type="number" min="1" data-p="count" value="${prefs.count}"><span class="muted small">of ${cand.length} available</span></div>
+  <div class="field"><span>Selection</span><select data-p="order">
+    <option value="random" ${prefs.order==="random"?"selected":""}>Random</option>
+    <option value="file" ${prefs.order==="file"?"selected":""}>File order</option>
+    <option value="sr" ${prefs.order==="sr"?"selected":""}>Spaced repetition (due and missed first)</option></select></div>
+  ${prefs.order==="sr"?`<div class="small muted" style="margin:-4px 0 10px 103px">${due} due, ${fresh} never seen</div>`:""}
+  <div class="field"><span>Corrections</span><select data-p="feedback">
+    <option value="instant" ${prefs.feedback==="instant"?"selected":""}>After each question</option>
+    <option value="end" ${prefs.feedback==="end"?"selected":""}>At the end (exam mode)</option></select></div>
+  <div class="field"><span>Timer</span><label><input type="checkbox" data-p="timer" ${prefs.timer?"checked":""}> on</label><input type="number" min="1" data-p="minutes" value="${prefs.minutes}" ${prefs.timer?"":"disabled"}><span class="muted small">minutes</span></div>
+  <div class="field"><span>Options</span><label><input type="checkbox" data-p="shuffleOpts" ${prefs.shuffleOpts?"checked":""}> shuffle answer order</label></div>
+  <button class="primary" data-a="start" ${cand.length?"":"disabled"}>Start ${cand.length?Math.min(prefs.count,cand.length)+" questions":""}</button>
+  </section></div>`;
+  h+=`<section class="card"><h2>History</h2>`;
+  if(!hist.length)h+=`<p class="muted">No completed sessions yet.</p>`;
+  else h+=`<table><tr><th>Date</th><th>Pools</th><th>Score</th><th>Time</th><th>Weakest tags</th></tr>${hist.slice(0,25).map(x=>{
+    const w=Object.entries(x.tags||{}).filter(([,v])=>v[0]<v[1]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,3).map(([t,v])=>`${esc(t)} ${v[0]}/${v[1]}`).join(", ");
+    const p=pct(x.correct,x.total);
+    return `<tr><td class="small">${new Date(x.date).toLocaleString()}</td><td class="small">${esc(x.title)}</td><td style="color:${p>=80?"var(--ok)":p>=60?"var(--warn)":"var(--bad)"}">${x.correct}/${x.total} (${p}%)</td><td class="small">${fmt(x.secs*1000)}</td><td class="small muted">${w}</td></tr>`}).join("")}</table>`;
+  h+=`<div class="row" style="margin-top:12px"><button class="sm" data-a="backup">Backup all data</button><label class="btn sm" style="padding:3px 9px;font-size:12px">Restore backup<input type="file" hidden data-c="restore" accept=".json"></label><button class="sm danger" data-a="resetStats">Reset learning stats</button><button class="sm danger" data-a="clearHist">Clear history</button></div>
+  <p class="small muted">Everything is stored in this browser's local storage. Use Backup to keep a copy.</p></section>`;
+  return h;
+}
+
+function renderQuiz(){
+  const s=sess,n=s.items.length,it=curItem(),q=it.q,a=s.ans[s.cur],locked=!!s.chk[s.cur],instant=s.settings.feedback==="instant";
+  const na=range(n).filter(answered).length;
+  let h=`<div class="qbar"><span class="title">${esc(s.title)}</span><span class="muted small">Question ${s.cur+1} of ${n} &middot; ${na} answered</span><span style="flex:1"></span>
+    <span class="timer" id="timer" title="${s.endAt?"Time left":"Elapsed"}">${timerText()}</span><button class="primary" data-a="finish">Finish</button></div>
+  <div class="qnav">${s.items.map((x,i)=>{const c=[i===s.cur&&"cur",answered(i)&&"ans",s.flag[i]&&"flag",s.chk[i]&&(grade(x.q,s.ans[i])?"ok":"bad")].filter(Boolean).join(" ");return `<button class="${c}" data-a="go" data-v="${i}">${i+1}</button>`}).join("")}</div>
+  <div class="card"><div class="row small"><b>Q${s.cur+1}</b><span class="chip">${typeLabel(q)}</span>${metaChips(q)}<span class="muted">${esc(q.pool)}</span></div>
+  <div class="qtext">${esc(q.text)}</div>`;
+  if(q.type==="single"||q.type==="multi"){
+    h+=it.v.opts.map((oi,k)=>{const o=q.opts[oi],sel=q.type==="single"?a===oi:(a||[]).includes(oi);
+      let c="opt"+(sel?" sel":"");if(locked){c+=" locked";if(o.ok)c+=" right";else if(sel)c+=" wrong"}
+      return `<div class="${c}" ${locked?"":`data-a="pick" data-v="${oi}"`}><span class="key">${k+1}</span><span class="box ${q.type}"></span><span>${esc(o.t)}</span></div>`}).join("");
+  }else if(q.type==="tf"){
+    h+=[[1,"True"],[0,"False"]].map(([v,l],k)=>{const sel=a===!!v;let c="opt"+(sel?" sel":"");if(locked){c+=" locked";if(q.tf===!!v)c+=" right";else if(sel)c+=" wrong"}
+      return `<div class="${c}" ${locked?"":`data-a="pick" data-v="${v}"`}><span class="key">${k+1}</span><span class="box"></span><span>${l}</span></div>`}).join("");
+  }else if(q.type==="order"){
+    const ord=a||it.v.order;
+    h+=`<p class="small muted">Drag items or use the arrows to put them in the correct order.</p><ol class="order">${ord.map((oi,k)=>`<li ${locked?"":'draggable="true"'} data-i="${k}" class="${locked?(oi===k?"right":"wrong"):""}"><span class="n">${k+1}</span><span class="t">${esc(q.order[oi])}</span>${locked?"":`<button class="sm" data-a="mv" data-v="${k},-1" ${k?"":"disabled"}>&#9650;</button><button class="sm" data-a="mv" data-v="${k},1" ${k<ord.length-1?"":"disabled"}>&#9660;</button>`}</li>`).join("")}</ol>`;
+  }else if(q.type==="match"){
+    const m=a||{};
+    h+=it.v.left.map(li=>{const p=q.pairs[li],cv=m[li]||"",c=locked?(cv===p[1]?"right":"wrong"):"";
+      return `<div class="pair ${c}"><span>${esc(p[0])}</span><select data-c="match" data-i="${li}" ${locked?"disabled":""}><option value="">Choose...</option>${it.v.rights.map(r=>`<option value="${esc(r)}" ${r===cv?"selected":""}>${esc(r)}</option>`).join("")}</select>${locked&&cv!==p[1]?`<span class="corr">&rarr; ${esc(p[1])}</span>`:""}</div>`}).join("");
+  }
+  if(locked){
+    const ok=grade(q,a),showE=q.expl&&(!ok||s.flag[s.cur]||ui.showExpl[s.cur]);
+    h+=`<div class="fb ${ok?"ok":"bad"}"><b>${ok?"Correct":"Incorrect"}</b>${ok?"":`<div class="small" style="margin-top:4px"><span class="muted">Correct answer:</span> ${esc(correctText(q))}</div>`}
+      ${showE?`<div class="expl">${esc(q.expl)}</div>`:q.expl?`<div style="margin-top:6px"><button class="sm" data-a="expl">Show explanation</button></div>`:""}</div>`;
+  }
+  h+=`<div class="qfoot"><button data-a="prev" ${s.cur?"":"disabled"}>&larr; Prev</button><button class="${s.flag[s.cur]?"flagon":""}" data-a="flag">${s.flag[s.cur]?"Flagged":"Flag for review"}</button>
+    <span class="sp"></span>${instant&&!locked?`<button class="primary" data-a="check" ${answered(s.cur)||q.type==="order"?"":"disabled"}>Check answer</button>`:""}
+    ${s.cur<n-1?`<button data-a="next">Next &rarr;</button>`:`<button class="primary" data-a="finish">Finish</button>`}</div>
+    <p class="small muted" style="margin:12px 0 0">Keys: <kbd>1</kbd>-<kbd>9</kbd> select, <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> navigate, <kbd>F</kbd> flag${instant?", <kbd>Enter</kbd> check":""}</p></div>`;
+  if(ui.confirm){
+    const un=range(n).filter(i=>!answered(i)),fl=range(n).filter(i=>s.flag[i]);
+    const jb=l=>`<div class="jump">${l.map(i=>`<button class="sm" data-a="go" data-v="${i}">${i+1}</button>`).join("")}</div>`;
+    h+=`<div class="modal-bg"><div class="card modal"><h2>Submit your answers?</h2><p>${na} of ${n} answered.</p>
+      ${fl.length?`<div class="warn small">Flagged for review (${fl.length}):</div>${jb(fl)}`:""}
+      ${un.length?`<div class="small" style="color:var(--bad)">Unanswered (${un.length}):</div>${jb(un)}`:""}
+      <div class="row" style="justify-content:flex-end"><button data-a="cancel">Keep going</button><button class="primary" data-a="submit">Submit</button></div></div></div>`;
+  }
+  return h;
+}
+function timerText(){if(!sess)return "";return sess.endAt?fmt(sess.endAt-Date.now()):fmt(Date.now()-sess.started)}
+
+function statTable(obj,label){
+  const rows=Object.entries(obj).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]||a[0].localeCompare(b[0],undefined,{numeric:true}));
+  return `<table><tr><th>${label}</th><th>Correct</th><th style="width:40%"></th></tr>${rows.map(([k,[c,t]])=>{const p=pct(c,t),col=p>=80?"var(--ok)":p>=60?"var(--warn)":"var(--bad)";
+    return `<tr><td>${esc(k)}</td><td>${c}/${t} (${p}%)</td><td><div class="bar"><i style="width:${p}%;background:${col}"></i></div></td></tr>`}).join("")}</table>`;
+}
+function renderResults(){
+  const s=sess,n=s.items.length,c=s.res.filter(Boolean).length,p=pct(c,n);
+  const wrong=range(n).filter(i=>!s.res[i]),flagged=range(n).filter(i=>s.flag[i]),exp=range(n).filter(i=>!s.res[i]||s.flag[i]);
+  const list=ui.filter==="wrong"?wrong:ui.filter==="flagged"?flagged:range(n);
+  const diffs=tagBreakdown(s,q=>DIFF[q.diff]);
+  let h=`<div class="card"><div class="row" style="align-items:flex-end;gap:24px"><div><div class="score" style="color:${p>=80?"var(--ok)":p>=60?"var(--warn)":"var(--bad)"}">${p}%</div><div class="muted">${c} of ${n} correct</div></div>
+    <div class="small muted" style="flex:1">${esc(s.title)}<br>Time: ${fmt(s.endedAt-s.started)}${s.timedOut?" (time ran out)":""} &middot; ${wrong.length} wrong &middot; ${flagged.length} flagged</div>
+    <div class="row"><button data-a="retry" ${wrong.length?"":"disabled"}>Retry missed (${wrong.length})</button><button data-a="done">Done</button></div></div></div>
+  <div class="grid2"><div class="card"><h2>By tag</h2>${statTable(tagBreakdown(s),"Tag")}</div><div class="card"><h2>By difficulty</h2>${statTable(diffs,"Difficulty")}</div></div>
+  <div class="card"><h2>Export for your LLM</h2><p class="small muted">Contains the ${exp.length} missed or flagged question(s) with your answer and the correct one. Paste it with the follow-up prompt (Format &amp; prompts page) to get new targeted questions.</p>
+    <div class="row"><button class="primary" data-a="copy" data-v="export" ${exp.length?"":"disabled"}>Copy</button><button data-a="dlExport" ${exp.length?"":"disabled"}>Download .md</button><button data-a="copy" data-v="follow">Copy follow-up prompt</button></div>
+    ${exp.length?`<details style="margin-top:8px"><summary class="small muted">Preview</summary><pre class="code">${esc(exportText(s))}</pre></details>`:""}</div>
+  <div class="row" style="margin-bottom:10px"><b>Review</b>${[["wrong","Wrong",wrong.length],["flagged","Flagged",flagged.length],["all","All",n]].map(([k,l,c])=>`<button class="sm ${ui.filter===k?"primary":""}" data-a="filter" data-v="${k}">${l} (${c})</button>`).join("")}</div>`;
+  if(!list.length)h+=`<p class="muted">Nothing here.</p>`;
+  list.forEach(i=>{
+    const q=s.items[i].q,a=s.ans[i],ok=s.res[i],fl=s.flag[i];
+    h+=`<div class="card rev ${ok?"ok":"bad"}"><div class="row small"><b>Q${i+1}</b><span class="chip ${ok?"okc":"badc"}">${ok?"Correct":"Wrong"}</span>${fl?'<span class="chip flagc">Flagged</span>':""}<span class="chip">${typeLabel(q)}</span>${metaChips(q)}<span class="muted">${esc(q.pool)}</span></div>
+      <div class="qtext" style="font-size:15px">${esc(q.text)}</div>`;
+    if(q.type==="single"||q.type==="multi"){const mine=q.type==="single"?[a]:(a||[]);
+      h+=`<ul class="ropts">${q.opts.map((o,j)=>`<li class="${o.ok?"c":mine.includes(j)?"x":""}">${o.ok?"&#10003;":mine.includes(j)?"&#10007;":"&middot;"} ${esc(o.t)}${mine.includes(j)?' <span class="muted small">(your pick)</span>':""}</li>`).join("")}</ul>`}
+    else h+=`<div class="small"><span class="muted">Your answer:</span> ${esc(ansText(q,a))}</div>${ok?"":`<div class="small"><span class="muted">Correct:</span> ${esc(correctText(q))}</div>`}`;
+    if(q.expl)h+=!ok||fl?`<div class="expl">${esc(q.expl)}</div>`:`<details class="small" style="margin-top:6px"><summary class="muted">Explanation</summary><div class="expl">${esc(q.expl)}</div></details>`;
+    h+=`</div>`;
+  });
+  return h;
+}
+
+function renderFormat(){
+  return `<div class="card"><h2>Pool format</h2><p class="small muted">Plain text, one line per item. Blank lines between questions are optional. Code fences from the LLM output are ignored.</p>
+  <table><tr><th>Line</th><th>Meaning</th></tr>
+  <tr><td><code>#title X</code> / <code>#exam X</code></td><td>Pool name and exam code (optional, top of file)</td></tr>
+  <tr><td><code>[tag|diff]Question</code></td><td>Starts a question. Prefix optional: <code>[2.3]</code>, <code>[2.3|2]</code> or none. Difficulty 1-3</td></tr>
+  <tr><td>plain line before answers</td><td>Continues the question (logs, code, scenario)</td></tr>
+  <tr><td><code>+option</code> / <code>-option</code></td><td>Correct / wrong option. 2+ correct = multiple select</td></tr>
+  <tr><td><code>=T</code> / <code>=F</code></td><td>True / false</td></tr>
+  <tr><td><code>&gt;item</code></td><td>Ordering, listed in the correct order</td></tr>
+  <tr><td><code>~left|right</code></td><td>Matching pair (right values may repeat)</td></tr>
+  <tr><td><code>!text</code></td><td>Explanation (optional)</td></tr></table></div>
+  <div class="card"><h2>Prompt: generate a pool</h2><p class="small muted">Replace the &lt;placeholders&gt;. Attach or paste your study material after it if you want questions from your own notes.</p>
+  <button class="primary sm" data-a="copy" data-v="gen">Copy prompt</button><pre class="code">${esc(GEN_PROMPT)}</pre></div>
+  <div class="card"><h2>Prompt: follow-up from results</h2><p class="small muted">In a new chat, paste the generation prompt first. Then this, with the export from the results page.</p>
+  <button class="primary sm" data-a="copy" data-v="follow">Copy prompt</button><pre class="code">${esc(FOLLOW_PROMPT)}</pre></div>`;
+}
+
+function render(){
+  if(view==="quiz"&&(!sess||sess.finished))view=sess?"results":"home";
+  if(view==="results"&&!(sess&&sess.finished))view="home";
+  $("#app").innerHTML=view==="quiz"?renderQuiz():view==="results"?renderResults():view==="format"?renderFormat():renderHome();
+  document.querySelectorAll("header nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
+}
+
+/* ---------- actions ---------- */
+const go=i=>{sess.cur=Math.max(0,Math.min(sess.items.length-1,i));saveSess();render()};
+const A={
+  nav:v=>{view=v;render();window.scrollTo(0,0)},
+  paste:()=>{ui.paste=!ui.paste;render()},
+  pasteSave:()=>{const t=$("#pasteText").value.trim();if(!t)return;addPool(($("#pasteName").value.trim()||"Pasted pool "+new Date().toLocaleDateString())+".txt",t);ui.paste=false;render()},
+  delPool:v=>{const p=pools.find(x=>x.id===v);if(p&&confirm(`Delete pool "${p.name}"? Learning stats are kept.`)){pools=pools.filter(x=>x!==p);delete prefs.sel[v];savePools();savePrefs();render()}},
+  tagsAll:()=>{prefs.tagOff={};savePrefs();render()},
+  tagsNone:()=>{selectedQs().forEach(q=>prefs.tagOff[tagOf(q)]=1);savePrefs();render()},
+  start:()=>startSession(candidates()),
+  resume:()=>{view=sess.finished?"results":"quiz";render()},
+  discard:()=>{if(confirm("Discard the session in progress? It will not be saved to history.")){sess=null;saveSess();render()}},
+  done:()=>{sess=null;saveSess();view="home";render();window.scrollTo(0,0)},
+  pick:v=>{const q=curItem().q;v=+v;
+    if(q.type==="single")sess.ans[sess.cur]=v;
+    else if(q.type==="tf")sess.ans[sess.cur]=!!v;
+    else{const s=new Set(sess.ans[sess.cur]||[]);s.has(v)?s.delete(v):s.add(v);sess.ans[sess.cur]=[...s]}
+    saveSess();render()},
+  mv:v=>{const [k,d]=v.split(",").map(Number);moveOrder(k,k+d)},
+  flag:()=>{sess.flag[sess.cur]=!sess.flag[sess.cur];if(!sess.flag[sess.cur])delete sess.flag[sess.cur];saveSess();render()},
+  check:()=>{const it=curItem();if(it.q.type==="order"&&!sess.ans[sess.cur])sess.ans[sess.cur]=[...it.v.order];if(!answered(sess.cur))return;sess.chk[sess.cur]=true;saveSess();render()},
+  expl:()=>{ui.showExpl[sess.cur]=true;render()},
+  prev:()=>go(sess.cur-1),
+  next:()=>go(sess.cur+1),
+  go:v=>{ui.confirm=false;go(+v)},
+  finish:()=>{ui.confirm=true;render()},
+  cancel:()=>{ui.confirm=false;render()},
+  submit:()=>submit(),
+  filter:v=>{ui.filter=v;render()},
+  copy:v=>copyText(COPY[v]()),
+  dlExport:()=>download(`quiz-review-${new Date(sess.endedAt).toISOString().slice(0,10)}.md`,exportText(sess)),
+  retry:()=>{const qs=sess.items.filter((_,i)=>!sess.res[i]).map(it=>it.q);const c=prefs.count;prefs.count=qs.length;startSession(qs,"random");prefs.count=c},
+  backup:()=>download(`quizz-tool-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({v:1,pools,stats,hist,prefs}),"application/json"),
+  resetStats:()=>{if(confirm("Reset spaced-repetition stats for all questions? This cannot be undone.")){stats={};save(LS.stats,stats);render()}},
+  clearHist:()=>{if(confirm("Clear session history? This cannot be undone.")){hist=[];save(LS.hist,hist);render()}},
+};
+document.addEventListener("click",e=>{const el=e.target.closest("[data-a]");if(el&&!el.disabled&&A[el.dataset.a])A[el.dataset.a](el.dataset.v,el)});
+document.addEventListener("change",async e=>{
+  const t=e.target;
+  if(t.dataset.p){const k=t.dataset.p;prefs[k]=t.type==="checkbox"?t.checked:t.type==="number"?Math.max(1,parseInt(t.value)||1):t.value;savePrefs();render();return}
+  switch(t.dataset.c){
+    case "import":await importFiles(t.files);break;
+    case "restore":{try{const d=JSON.parse(await t.files[0].text());if(!Array.isArray(d.pools))throw new Error("not a backup file");
+      if(!confirm("Replace all current pools, stats and history with this backup?"))break;
+      pools=d.pools;stats=d.stats||{};hist=d.hist||[];prefs=Object.assign(prefs,d.prefs||{});savePools();save(LS.stats,stats);save(LS.hist,hist);savePrefs();toast("Backup restored");render()}
+      catch(err){alert("Restore failed: "+err.message)}break}
+    case "sel":prefs.sel[t.dataset.v]=t.checked;if(!t.checked)delete prefs.sel[t.dataset.v];savePrefs();render();break;
+    case "tag":if(t.checked)delete prefs.tagOff[t.dataset.v];else prefs.tagOff[t.dataset.v]=1;savePrefs();render();break;
+    case "diff":if(t.checked)delete prefs.diffOff[t.dataset.v];else prefs.diffOff[t.dataset.v]=1;savePrefs();render();break;
+    case "match":{const a={...(sess.ans[sess.cur]||{})};if(t.value)a[t.dataset.i]=t.value;else delete a[t.dataset.i];sess.ans[sess.cur]=a;saveSess();render();break}
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(view!=="quiz"||!sess||sess.finished||ui.confirm)return;
+  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
+  const it=curItem(),locked=sess.chk[sess.cur];
+  if(/^[1-9]$/.test(e.key)){if(locked)return;const k=+e.key-1;
+    if(it.q.type==="tf"){if(k<2)A.pick(k===0?"1":"0")}else if(it.v.opts&&k<it.v.opts.length)A.pick(String(it.v.opts[k]))}
+  else if(e.key==="ArrowRight"||e.key==="n")A.next();
+  else if(e.key==="ArrowLeft"||e.key==="p")A.prev();
+  else if(e.key==="f"||e.key==="F")A.flag();
+  else if(e.key==="Enter"){e.preventDefault();if(sess.settings.feedback==="instant"&&!locked)A.check();else if(sess.cur<sess.items.length-1)A.next();else A.finish()}
+});
+/* drag: ordering items and file drop */
+document.addEventListener("dragstart",e=>{const li=e.target.closest&&e.target.closest("li[data-i]");if(li){ui.drag=+li.dataset.i;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain","")}});
+document.addEventListener("dragend",()=>{ui.drag=null});
+document.addEventListener("dragover",e=>{
+  if(ui.drag!=null){if(e.target.closest&&e.target.closest("li[data-i]"))e.preventDefault();return}
+  if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files")){e.preventDefault();document.body.classList.add("drop")}
+});
+document.addEventListener("dragleave",e=>{if(!e.relatedTarget)document.body.classList.remove("drop")});
+document.addEventListener("drop",e=>{
+  document.body.classList.remove("drop");
+  const li=e.target.closest&&e.target.closest("li[data-i]");
+  if(ui.drag!=null){e.preventDefault();if(li)moveOrder(ui.drag,+li.dataset.i);ui.drag=null;return}
+  if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();importFiles(e.dataTransfer.files)}
+});
+/* timer */
+setInterval(()=>{
+  if(!sess||sess.finished)return;
+  if(sess.endAt&&Date.now()>=sess.endAt){submit(true);return}
+  if(view!=="quiz")return;
+  const el=$("#timer");if(el){el.textContent=timerText();el.classList.toggle("low",!!sess.endAt&&sess.endAt-Date.now()<60000)}
+},1000);
+render();
+</script>
+</body>
+</html>
