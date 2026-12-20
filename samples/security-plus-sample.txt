@@ -1,0 +1,76 @@
+#title Security+ SY0-701 Sample
+#exam SY0-701
+
+[1.4|1]Which algorithm is an example of symmetric encryption?
+-RSA
++AES
+-ECC
+-Diffie-Hellman
+!AES uses one shared key; RSA, ECC and Diffie-Hellman are asymmetric.
+
+[3.2|2]Which TWO protocols send credentials in cleartext?
++Telnet
++FTP
+-SSH
+-SFTP
+!Telnet and FTP do not encrypt; SSH and SFTP do.
+
+[2.2|1]A phishing attack aimed at senior executives is called whaling.
+=T
+
+[4.8|2]Put the NIST incident response phases in order.
+>Preparation
+>Detection and analysis
+>Containment, eradication and recovery
+>Post-incident activity
+!Lifecycle from NIST SP 800-61.
+
+[1.4|2]Match each algorithm to its category.
+~AES|Symmetric
+~3DES|Symmetric
+~RSA|Asymmetric
+~SHA-256|Hashing
+!AES and 3DES share one key; RSA uses a key pair; SHA-256 is a one-way hash.
+
+[2.4|2]An attacker floods a web server with traffic from thousands of compromised hosts. What is this?
+-Replay attack
++DDoS attack
+-On-path attack
+-Privilege escalation
+
+[4.5|2]Which port does LDAPS use by default?
+-389
++636
+-443
+-3389
+!LDAP uses 389; LDAP over TLS uses 636.
+
+[1.2|1]Non-repudiation is mainly provided by digital signatures.
+=T
+!Only the private key holder could have produced the signature.
+
+[3.1|3]Which TWO controls best limit lateral movement after a workstation is compromised?
++Network segmentation
++Removing local admin rights
+-Longer password length requirements
+-Full-disk encryption
+!Segmentation limits reachable hosts; least privilege limits what the attacker can do on them.
+
+[5.2|1]Buying cyber insurance is an example of risk avoidance.
+=F
+!Insurance is risk transference.
+
+[2.4|2]Match the malware type to its behavior.
+~Ransomware|Encrypts data and demands payment
+~Worm|Spreads across networks on its own
+~Rootkit|Hides in the OS to keep privileged access
+~Keylogger|Records keystrokes
+
+[4.9|3]Review the log entry:
+Failed password for root from 203.0.113.5 port 52211 ssh2 (400 times in 60 seconds)
+What is the MOST likely activity?
+-Port scan
++Brute-force attack
+-SQL injection
+-DNS tunneling
+!Hundreds of failed logins to one account within a minute indicate brute force.
